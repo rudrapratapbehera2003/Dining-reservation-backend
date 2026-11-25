@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+</head>
+<body style="margin: 0; padding: 32px 16px; background-color: #f8f9fa; font-family: Arial, Helvetica, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f9fa;">
+    <tr>
+      <td align="center">
+        <!-- Main Card Container -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 650px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+          <!-- Dark Header -->
+          <tr>
+            <td align="center" style="background-color: #212529; color: #ffffff; padding: 24px 20px;">
+              <h2 style="margin: 0 0 4px 0; font-size: 22px; font-weight: 700; color: #ffffff;">
+                &#128200; Executive Summary Report
+              </h2>
+              <p style="margin: 0; font-size: 14px; color: #d1d5db;">
+                {{ period }}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Card Body -->
+          <tr>
+            <td style="padding: 28px 24px;">
+              <!-- 3-Column Metrics Row -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px;">
+                <tr>
+                  <!-- Reservations Metric -->
+                  <td width="33.33%" valign="top" style="padding-right: 6px;">
+                    <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px;">
+                      <tr>
+                        <td align="center">
+                          <div style="font-size: 12px; color: #6c757d; margin-bottom: 6px;">
+                            Reservations
+                          </div>
+                          <div style="font-size: 22px; font-weight: 700; color: #0d6efd;">
+                            {{ total_reservations }}
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+
+                  <!-- Orders Metric -->
+                  <td width="33.33%" valign="top" style="padding-left: 6px; padding-right: 6px;">
+                    <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px;">
+                      <tr>
+                        <td align="center">
+                          <div style="font-size: 12px; color: #6c757d; margin-bottom: 6px;">
+                            Orders
+                          </div>
+                          <div style="font-size: 22px; font-weight: 700; color: #0dcaf0;">
+                            {{ total_orders }}
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+
+                  <!-- Revenue Metric -->
+                  <td width="33.33%" valign="top" style="padding-left: 6px;">
+                    <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px;">
+                      <tr>
+                        <td align="center">
+                          <div style="font-size: 12px; color: #6c757d; margin-bottom: 6px;">
+                            Revenue
+                          </div>
+                          <div style="font-size: 22px; font-weight: 700; color: #198754;">
+                            ${{ "%.2f"|format(total_revenue) }}
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin: 0; text-align: center; font-size: 13px; color: #6c757d;">
+                Attached is your comprehensive performance log.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,0 +1,143 @@
+from datetime import datetime
+
+from flask import  session
+from reservations.db_handler import ReservationDbHandler
+from tables.db_handler import TableDbHandler
+from notifications.email_helper import NotificationEngine
+from auth.db_handler import AuthDbHandler
+
+
+class ReservationHandler:
+    @staticmethod
+    def validate_payload(data):
+        errors = {}
+        if not data.get("user_id"):
+            errors["user_id"] = "User ID is required."
+        if not data.get("table_id"):
+            errors["table_id"] = "Table ID is required."
+        if not data.get("guest_count") or not isinstance(data.get("guest_count"), int) or data["guest_count"] <= 0:
+            errors["guest_count"] = "Valid guest count is required."
+        if not data.get("reservation_time"):
+            errors["reservation_time"] = "Reservation date/time is required."
+        else:
+            try:
+                res_dt = datetime.fromisoformat(data["reservation_time"].replace("Z", "+00:00"))
+                if res_dt < datetime.utcnow():
+                    errors["reservation_time"] = "Reservation time must be in the future."
+            except ValueError:
+                errors["reservation_time"] = "Invalid ISO date/time format."
+        return errors
+
+    @classmethod
+    def create_reservation(cls, data):
+        errors = cls.validate_payload(data)
+        if errors:
+            return {"success": False, "errors": errors}, 400
+        user = AuthDbHandler().get_user_by_id(data.get("user_id"))
+        if not user:
+            return {"success": False, "errors":{"unauthorized":"Please login!"}}, 401
+        if session.get("user_id") != data.get("user_id"):
+            return {"success": False, "errors": {"unauthorized":"Please login with right credentials."}}, 401
+
+
+        res_time = datetime.fromisoformat(data["reservation_time"].replace("Z", "+00:00"))
+        table_db = TableDbHandler()
+        table = table_db.get_table_by_id(data["table_id"])
+        mobile_no = session.get("phone")
+        user_email = session.get('user_email')
+
+        if not table:
+            return {"success": False, "message": "Selected table does not exist."}, 404
+        if not table.get("is_active", True):
+            return {"success": False, "message": "Selected table is inactive."}, 400
+        if data["guest_count"] > table["capacity"]:
+            return {"success": False, "message": f"Guest count exceeds table capacity of {table['capacity']}."}, 400
+        if data["guest_count"] < table.get("min_capacity", 1):
+            return {"success": False,
+                    "message": f"Guest count is below minimum capacity of {table.get('min_capacity', 1)}."}, 400
+
+        res_db = ReservationDbHandler()
+        duration = data.get("duration_minutes", 90)
+        if res_db.check_table_conflict(data["table_id"], res_time, duration):
+            return {"success": False, "message": "Table is already reserved for the requested time slot."}, 409
+
+
+        res_doc = {
+            "user_id": data["user_id"],
+            "user_phone": mobile_no,
+            "table_id": data["table_id"],
+            "guest_count": data["guest_count"],
+            "reservation_time": res_time,
+            "duration_minutes": duration,
+            "special_request": data.get("special_request", ""),
+            "status": "PENDING"
+        }
+
+        res_id = res_db.insert_reservation(res_doc)
+
+
+        if user_email:
+            notification_context = {
+                "user_name": data.get("user_name", "Valued Guest"),
+                "reservation_id": res_id,
+                "reservation_time": res_time.strftime("%B %d, %Y at %I:%M %p UTC"),
+                "guest_count": data["guest_count"],
+                "table_number": table.get("table_number", "Assigned at arrival")
+            }
+
+            NotificationEngine.send_async(
+                recipient_email=user_email,
+                subject="🍽️ Your Dining Table Reservation is Confirmed",
+                template_name="reservation_confirmation.html",
+                context=notification_context
+            )
+
+
+        return {"success": True, "message": "Reservation created successfully.", "reservation_id": res_id}, 201
+
+    @classmethod
+    def get_user_reservations(cls, user_id):
+        res_db = ReservationDbHandler()
+        reservations = res_db.get_reservations({"user_id": user_id})
+        for r in reservations:
+            r["_id"] = str(r["_id"])
+            if isinstance(r.get("reservation_time"), datetime):
+                r["reservation_time"] = r["reservation_time"].isoformat()
+        return {"success": True, "reservations": reservations}, 200
+
+    @classmethod
+    def update_status(cls, res_id, status):
+        valid_statuses = ["PENDING", "CONFIRMED", "SEATED", "COMPLETED", "CANCELLED"]
+        if status not in valid_statuses:
+            return {"success": False, "message": f"Status must be one of {valid_statuses}."}, 400
+
+        res_db = ReservationDbHandler()
+        reservation = res_db.get_reservation_by_id(res_id)
+        if not reservation:
+            return {"success": False, "message": "Reservation not found."}, 404
+
+        modified = res_db.update_reservation_status(res_id, status)
+        if modified > 0 or reservation["status"] == status:
+            return {"success": True, "message": "Reservation status updated successfully."}, 200
+        return {"success": False, "message": "Failed to update reservation status."}, 500
+
+    @classmethod
+    def get_all_reservations_for_admin(cls):
+        res_db = ReservationDbHandler()
+        reservations = res_db.get_all_reservations_with_orders()
+
+        for r in reservations:
+            r["_id"] = str(r["_id"])
+            if isinstance(r.get("reservation_time"), datetime):
+                r["reservation_time"] = r["reservation_time"].isoformat()
+            if isinstance(r.get("created_at"), datetime):
+                r["created_at"] = r["created_at"].isoformat()
+
+            # Serialize nested orders if present
+            for order in r.get("orders", []):
+                order["_id"] = str(order["_id"])
+                if isinstance(order.get("created_at"), datetime):
+                    order["created_at"] = order["created_at"].isoformat()
+
+        return {"success": True, "reservations": reservations}, 200
+

@@ -1,0 +1,106 @@
+from flask import session
+
+from orders.db_handler import OrderDbHandler
+from reservations.db_handler import ReservationDbHandler
+from notifications.email_helper import NotificationEngine
+
+class OrderHandler:
+    @staticmethod
+    def validate_payload(data):
+        errors = {}
+        if not data.get("reservation_id"):
+            errors["reservation_id"] = "Reservation ID is required."
+        if not data.get("user_id"):
+            errors["user_id"] = "User ID is required."
+        items = data.get("items")
+        if not items or not isinstance(items, list) or len(items) == 0:
+            errors["items"] = "Order items list cannot be empty."
+        else:
+            for item in items:
+                if not item.get("item_id") or not item.get("quantity") or item.get("quantity") <= 0:
+                    errors["items"] = "Each item must have a valid item_id and positive quantity."
+        return errors
+
+    @classmethod
+    def create_order(cls, data):
+        errors = cls.validate_payload(data)
+        if errors:
+            return {"success": False, "errors": errors}, 400
+
+        res_db = ReservationDbHandler()
+        reservation = res_db.get_reservation_by_id(data["reservation_id"])
+        if not reservation :
+            return {"success": False, "message": "Associated reservation not found."}, 404
+
+        if  reservation.get("user_id") != data.get("user_id") or data.get("user_id") != session.get("user_id"):
+            return {"success": False, "message": "Please login with right credentials to place order."}, 403
+
+        # Calculate total amount and structure items
+        total_amount = 0.0
+        validated_items = []
+        for item in data["items"]:
+            price = float(item.get("price", 0.0))
+            qty = int(item["quantity"])
+            total_amount += price * qty
+            validated_items.append({
+                "item_id": item["item_id"],
+                "quantity": qty,
+                "price": price
+            })
+
+        order_doc = {
+            "reservation_id": data["reservation_id"],
+            "user_id": data["user_id"],
+            # "user_phone":data['user_phone'],
+            "items": validated_items,
+            "total_amount": total_amount,
+            "status": "PENDING"
+        }
+
+        order_db = OrderDbHandler()
+        order_id = order_db.insert_order(order_doc)
+
+
+        # -------------------------------------------------------------
+        # Notification Integration: Dispatch Order Receipt Email
+        # -------------------------------------------------------------
+        user_email = data.get("user_email")
+        if user_email:
+            notification_context = {
+                "user_name": data.get("user_name", "Valued Customer"),
+                "order_id": order_id,
+                "total_amount": total_amount,
+                "item_count": len(validated_items)
+            }
+            NotificationEngine.send_async(
+                recipient_email=user_email,
+                subject="🧾 Your Dining Order Receipt",
+                template_name="order_receipt.html",
+                context=notification_context
+            )
+
+        return {"success": True, "message": "Order placed successfully.", "order_id": order_id}, 201
+
+    @classmethod
+    def get_reservation_orders(cls, reservation_id):
+        order_db = OrderDbHandler()
+        orders = order_db.get_orders({"reservation_id": reservation_id})
+        for o in orders:
+            o["_id"] = str(o["_id"])
+        return {"success": True, "orders": orders}, 200
+
+    @classmethod
+    def update_status(cls, order_id, status):
+        valid_statuses = ["PENDING", "PREPARING", "SERVED", "COMPLETED", "CANCELLED"]
+        if status not in valid_statuses:
+            return {"success": False, "message": f"Status must be one of {valid_statuses}."}, 400
+
+        order_db = OrderDbHandler()
+        order = order_db.get_order_by_id(order_id)
+        if not order:
+            return {"success": False, "message": "Order not found."}, 404
+
+        modified = order_db.update_order_status(order_id, status)
+        if modified > 0 or order["status"] == status:
+            return {"success": True, "message": "Order status updated successfully."}, 200
+        return {"success": False, "message": "Failed to update order status."}, 500
