@@ -3,6 +3,7 @@ from flask import session
 from orders.db_handler import OrderDbHandler
 from reservations.db_handler import ReservationDbHandler
 from notifications.email_helper import NotificationEngine
+from menu.db_handler import MenuDbHandler
 
 class OrderHandler:
     @staticmethod
@@ -29,47 +30,82 @@ class OrderHandler:
 
         res_db = ReservationDbHandler()
         reservation = res_db.get_reservation_by_id(data["reservation_id"])
-        if not reservation :
+        if not reservation:
             return {"success": False, "message": "Associated reservation not found."}, 404
 
-        if  reservation.get("user_id") != data.get("user_id") or data.get("user_id") != session.get("user_id"):
+        if reservation.get("user_id") != data.get("user_id") or data.get("user_id") != session.get("user_id"):
             return {"success": False, "message": "Please login with right credentials to place order."}, 403
 
-        # Calculate total amount and structure items
+        menu_db = MenuDbHandler()
+        seen_item_ids = set()
         total_amount = 0.0
         validated_items = []
+
         for item in data["items"]:
-            price = float(item.get("price", 0.0))
-            qty = int(item["quantity"])
-            total_amount += price * qty
+            item_id = item.get("item_id")
+            if not item_id:
+                return {"success": False, "message": "Each order item must include an item_id."}, 400
+
+            # Prevent duplicate items in the same order
+            if item_id in seen_item_ids:
+                return {
+                    "success": False,
+                    "message": f"Duplicate item_id '{item_id}' is not allowed. Combine quantities instead."
+                }, 400
+            seen_item_ids.add(item_id)
+
+            # Validate quantity
+            try:
+                qty = int(item["quantity"])
+            except (KeyError, TypeError, ValueError):
+                return {"success": False, "message": f"Invalid quantity for item '{item_id}'."}, 400
+
+            if qty <= 0:
+                return {"success": False, "message": f"Quantity must be greater than 0 for item '{item_id}'."}, 400
+
+            # Look up item in Menu collection and verify availability + authoritative price
+            menu_item = menu_db.get_menu_item_by_id(item_id)  # match your MenuDbHandler method name
+            if not menu_item:
+                return {"success": False, "message": f"Menu item '{item_id}' not found."}, 404
+
+            if menu_item.get("is_available") is False or menu_item.get("is_active") is False:
+                return {
+                    "success": False,
+                    "message": f"Menu item '{menu_item.get('name', item_id)}' is currently unavailable."
+                }, 400
+
+            db_price = float(menu_item["price"])
+            total_amount += db_price * qty
+
             validated_items.append({
-                "item_id": item["item_id"],
+                "item_id": item_id,
+                "name": menu_item.get("name", ""),
                 "quantity": qty,
-                "price": price
+                "price": db_price
             })
+
+        # Also good practice: pull user_email from session if not explicitly in payload
+        user_email = data.get("user_email") or session.get("user_email")
 
         order_doc = {
             "reservation_id": data["reservation_id"],
             "user_id": data["user_id"],
-            # "user_phone":data['user_phone'],
             "items": validated_items,
-            "total_amount": total_amount,
+            "total_amount": round(total_amount, 2),
             "status": "PENDING"
         }
 
         order_db = OrderDbHandler()
         order_id = order_db.insert_order(order_doc)
 
-
         # -------------------------------------------------------------
         # Notification Integration: Dispatch Order Receipt Email
         # -------------------------------------------------------------
-        user_email = data.get("user_email")
         if user_email:
             notification_context = {
                 "user_name": data.get("user_name", "Valued Customer"),
                 "order_id": order_id,
-                "total_amount": total_amount,
+                "total_amount": order_doc["total_amount"],
                 "item_count": len(validated_items)
             }
             NotificationEngine.send_async(
@@ -79,7 +115,12 @@ class OrderHandler:
                 context=notification_context
             )
 
-        return {"success": True, "message": "Order placed successfully.", "order_id": order_id}, 201
+        return {
+            "success": True,
+            "message": "Order placed successfully.",
+            "order_id": order_id,
+            "total_amount": order_doc["total_amount"]
+        }, 201
 
     @classmethod
     def get_reservation_orders(cls, reservation_id):
@@ -94,6 +135,8 @@ class OrderHandler:
         valid_statuses = ["PENDING", "PREPARING", "SERVED", "COMPLETED", "CANCELLED"]
         if status not in valid_statuses:
             return {"success": False, "message": f"Status must be one of {valid_statuses}."}, 400
+        if session.get("role") != "admin":
+            return {"success": False, "message": "Only admin can update the status."}, 403
 
         order_db = OrderDbHandler()
         order = order_db.get_order_by_id(order_id)
