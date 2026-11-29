@@ -1,0 +1,91 @@
+name: CI/CD - Dining Reservation Backend
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  ci:
+    name: Build & Verify Flask App
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pytest flake8
+
+      - name: Syntax & lint check
+        run: |
+          python -m compileall -q .
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      - name: Verify app factory & WSGI entrypoint
+        env:
+          SECRET_KEY: "ci-test-secret-key"
+          MONGO_URI: "mongodb://127.0.0.1:27017/dining_reservation_db"
+          DB_NAME: "dining_reservation_db"
+        run: |
+          python -c "import wsgi; assert wsgi.app is not None; print('WSGI app loaded successfully')"
+
+      - name: Build Docker image
+        run: |
+          docker build -t dining-reservation-api:ci .
+
+#  cd:
+#    name: Deploy to Remote Server
+#    needs: ci
+#    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+#    runs-on: ubuntu-latest
+#
+#    steps:
+#      - name: Deploy over SSH using server environment variables
+#        uses: appleboy/ssh-action@v1.0.3
+#        with:
+#          host: ${{ secrets.SERVER_HOST }}
+#          username: ${{ secrets.SERVER_USER }}
+#          key: ${{ secrets.SERVER_SSH_KEY }}
+#          port: ${{ secrets.SERVER_PORT || 22 }}
+#          script: |
+#            set -e
+#            cd "${{ secrets.SERVER_APP_DIR }}"
+#
+#            git fetch origin main
+#            git reset --hard origin/main
+#
+#            # Ensure server-level environment variables are loaded if placed in a profile/env script
+#            if [ -f /etc/dining_reservation.env ]; then
+#              set -a
+#              source /etc/dining_reservation.env
+#              set +a
+#            fi
+#
+#            docker compose up -d --build
+#
+#            # Wait briefly and verify /api/health
+#            for i in $(seq 1 15); do
+#              if curl -fsS http://127.0.0.1:5000/api/health > /dev/null; then
+#                echo "Deployment healthy!"
+#                exit 0
+#              fi
+#              sleep 2
+#            done
+#
+#            echo "Health check failed after deployment"
+#            docker compose logs --tail=50 api
+#            exit 1

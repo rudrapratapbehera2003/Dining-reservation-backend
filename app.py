@@ -11,6 +11,9 @@ from orders.views import orders_bp
 from reports.views import reports_bp
 from payments.views import payments_bp
 
+from dotenv import load_dotenv
+
+load_dotenv()
 
 def create_app():
     app = Flask(__name__, instance_relative_config=True)
@@ -44,4 +47,4 @@ def create_app():
 
 if __name__ == '__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)

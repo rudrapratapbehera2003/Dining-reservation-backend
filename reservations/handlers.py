@@ -1,11 +1,24 @@
-from datetime import datetime
-
 from flask import  session
 from reservations.db_handler import ReservationDbHandler
 from tables.db_handler import TableDbHandler
 from notifications.email_helper import NotificationEngine
 from auth.db_handler import AuthDbHandler
+from zoneinfo import ZoneInfo
+from datetime import  datetime, timezone
 
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _parse_iso_to_ist(value: str) -> datetime:
+    dt = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    return dt.replace(tzinfo=IST) if dt.tzinfo is None else dt.astimezone(IST)
+
+
+def _serialize_dt_ist(value):
+    if isinstance(value, datetime):
+        aware = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+        return aware.astimezone(IST).isoformat()
+    return value
 
 class ReservationHandler:
     @staticmethod
@@ -21,11 +34,12 @@ class ReservationHandler:
             errors["reservation_time"] = "Reservation date/time is required."
         else:
             try:
-                res_dt = datetime.fromisoformat(data["reservation_time"].replace("Z", "+00:00"))
-                if res_dt < datetime.utcnow():
+                res_dt = _parse_iso_to_ist(data["reservation_time"])
+                if res_dt < datetime.now(IST):
                     errors["reservation_time"] = "Reservation time must be in the future."
-            except ValueError:
+            except (ValueError, AttributeError):
                 errors["reservation_time"] = "Invalid ISO date/time format."
+
         return errors
 
     @classmethod
@@ -39,8 +53,8 @@ class ReservationHandler:
         if session.get("user_id") != data.get("user_id"):
             return {"success": False, "errors": {"unauthorized":"Please login with right credentials."}}, 401
 
+        res_time = _parse_iso_to_ist(data["reservation_time"])
 
-        res_time = datetime.fromisoformat(data["reservation_time"].replace("Z", "+00:00"))
         table_db = TableDbHandler()
         table = table_db.get_table_by_id(data["table_id"])
         mobile_no = session.get("phone")
@@ -80,7 +94,7 @@ class ReservationHandler:
             notification_context = {
                 "user_name": data.get("user_name", "Valued Guest"),
                 "reservation_id": res_id,
-                "reservation_time": res_time.strftime("%B %d, %Y at %I:%M %p UTC"),
+                "reservation_time": res_time.strftime("%B %d, %Y at %I:%M %p IST"),
                 "guest_count": data["guest_count"],
                 "table_number": table.get("table_number", "Assigned at arrival")
             }
@@ -97,12 +111,14 @@ class ReservationHandler:
 
     @classmethod
     def get_user_reservations(cls, user_id):
+        IST = ZoneInfo("Asia/Kolkata")
         res_db = ReservationDbHandler()
         reservations = res_db.get_reservations({"user_id": user_id})
         for r in reservations:
             r["_id"] = str(r["_id"])
-            if isinstance(r.get("reservation_time"), datetime):
-                r["reservation_time"] = r["reservation_time"].isoformat()
+            r["reservation_time"] = _serialize_dt_ist(r.get("reservation_time"))
+            if "created_at" in r:
+                r["created_at"] = _serialize_dt_ist(r.get("created_at"))
         return {"success": True, "reservations": reservations}, 200
 
     @classmethod
@@ -123,21 +139,18 @@ class ReservationHandler:
 
     @classmethod
     def get_all_reservations_for_admin(cls):
+        IST = ZoneInfo("Asia/Kolkata")
         res_db = ReservationDbHandler()
         reservations = res_db.get_all_reservations_with_orders()
 
         for r in reservations:
             r["_id"] = str(r["_id"])
-            if isinstance(r.get("reservation_time"), datetime):
-                r["reservation_time"] = r["reservation_time"].isoformat()
-            if isinstance(r.get("created_at"), datetime):
-                r["created_at"] = r["created_at"].isoformat()
+            r["reservation_time"] = _serialize_dt_ist(r.get("reservation_time"))
+            r["created_at"] = _serialize_dt_ist(r.get("created_at"))
 
-            # Serialize nested orders if present
             for order in r.get("orders", []):
                 order["_id"] = str(order["_id"])
-                if isinstance(order.get("created_at"), datetime):
-                    order["created_at"] = order["created_at"].isoformat()
+                order["created_at"] = _serialize_dt_ist(order.get("created_at"))
 
         return {"success": True, "reservations": reservations}, 200
 

@@ -3,82 +3,175 @@
 <head>
   <meta charset="UTF-8">
 </head>
-<body style="margin: 0; padding: 32px 16px; background-color: #f8f9fa; font-family: Arial, Helvetica, sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f9fa;">
+<body style="margin: 0; padding: 24px 12px; background-color: #f3f4f6; font-family: Arial, Helvetica, sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f3f4f6;">
     <tr>
       <td align="center">
-        <!-- Main Card Container -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 650px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
-          <!-- Dark Header -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 980px; background-color: #ffffff; border: 1px solid #d1d5db; border-radius: 12px; overflow: hidden;">
+          <!-- Header -->
           <tr>
-            <td align="center" style="background-color: #212529; color: #ffffff; padding: 24px 20px;">
+            <td align="center" style="background-color: #1f4e78; color: #ffffff; padding: 24px 20px;">
               <h2 style="margin: 0 0 4px 0; font-size: 22px; font-weight: 700; color: #ffffff;">
-                &#128200; Executive Summary Report
+                &#128200; Monthly Dining &amp; Consumption Report
               </h2>
-              <p style="margin: 0; font-size: 14px; color: #d1d5db;">
+              <p style="margin: 0; font-size: 14px; color: #dbeafe;">
                 {{ period }}
               </p>
             </td>
           </tr>
 
-          <!-- Card Body -->
+          <!-- KPI Cards -->
           <tr>
-            <td style="padding: 28px 24px;">
-              <!-- 3-Column Metrics Row -->
-              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 24px;">
+            <td style="padding: 24px 20px 12px 20px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
-                  <!-- Reservations Metric -->
-                  <td width="33.33%" valign="top" style="padding-right: 6px;">
-                    <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px;">
+                  <td width="25%" valign="top" style="padding-right: 5px;">
+                    <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px;">
                       <tr>
                         <td align="center">
-                          <div style="font-size: 12px; color: #6c757d; margin-bottom: 6px;">
-                            Reservations
-                          </div>
-                          <div style="font-size: 22px; font-weight: 700; color: #0d6efd;">
-                            {{ total_reservations }}
-                          </div>
+                          <div style="font-size: 11px; color: #1e40af; margin-bottom: 4px;">Reservations</div>
+                          <div style="font-size: 20px; font-weight: 700; color: #1d4ed8;">{{ total_reservations }}</div>
                         </td>
                       </tr>
                     </table>
                   </td>
-
-                  <!-- Orders Metric -->
-                  <td width="33.33%" valign="top" style="padding-left: 6px; padding-right: 6px;">
-                    <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px;">
+                  <td width="25%" valign="top" style="padding-left: 5px; padding-right: 5px;">
+                    <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background-color: #ecfeff; border: 1px solid #a5f3fc; border-radius: 8px;">
                       <tr>
                         <td align="center">
-                          <div style="font-size: 12px; color: #6c757d; margin-bottom: 6px;">
-                            Orders
-                          </div>
-                          <div style="font-size: 22px; font-weight: 700; color: #0dcaf0;">
-                            {{ total_orders }}
-                          </div>
+                          <div style="font-size: 11px; color: #155e75; margin-bottom: 4px;">Orders Placed</div>
+                          <div style="font-size: 20px; font-weight: 700; color: #0e7490;">{{ total_orders }}</div>
                         </td>
                       </tr>
                     </table>
                   </td>
-
-                  <!-- Revenue Metric -->
-                  <td width="33.33%" valign="top" style="padding-left: 6px;">
-                    <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 10px;">
+                  <td width="25%" valign="top" style="padding-left: 5px; padding-right: 5px;">
+                    <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background-color: #fefce8; border: 1px solid #fef08a; border-radius: 8px;">
                       <tr>
                         <td align="center">
-                          <div style="font-size: 12px; color: #6c757d; margin-bottom: 6px;">
-                            Revenue
-                          </div>
-                          <div style="font-size: 22px; font-weight: 700; color: #198754;">
-                            ${{ "%.2f"|format(total_revenue) }}
-                          </div>
+                          <div style="font-size: 11px; color: #854d0e; margin-bottom: 4px;">Total Consumption</div>
+                          <div style="font-size: 20px; font-weight: 700; color: #a16207;">₹{{ "%.2f"|format(total_consumption_amount or total_orders_amount or 0) }}</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="25%" valign="top" style="padding-left: 5px;">
+                    <table width="100%" cellpadding="12" cellspacing="0" border="0" style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px;">
+                      <tr>
+                        <td align="center">
+                          <div style="font-size: 11px; color: #166534; margin-bottom: 4px;">Completed Revenue</div>
+                          <div style="font-size: 20px; font-weight: 700; color: #15803d;">₹{{ "%.2f"|format(total_revenue) }}</div>
                         </td>
                       </tr>
                     </table>
                   </td>
                 </tr>
               </table>
+            </td>
+          </tr>
 
-              <p style="margin: 0; text-align: center; font-size: 13px; color: #6c757d;">
-                Attached is your comprehensive performance log.
+          <!-- Order & Itemized Consumption Table -->
+          <tr>
+            <td style="padding: 12px 20px 24px 20px;">
+              <h3 style="margin: 0 0 10px 0; font-size: 15px; color: #1f4e78;">
+                Order-Wise &amp; Itemized Monthly Consumption
+              </h3>
+
+              <table width="100%" cellpadding="8" cellspacing="0" border="0" style="border-collapse: collapse; font-size: 12px; border: 1px solid #d1d5db;">
+                <thead>
+                  <tr style="background-color: #1f4e78; color: #ffffff;">
+                    <th align="left" style="border: 1px solid #1f4e78; color: #ffffff;">User</th>
+                    <th align="center" style="border: 1px solid #1f4e78; color: #ffffff;">Role</th>
+                    <th align="left" style="border: 1px solid #1f4e78; color: #ffffff;">Reservation ID</th>
+                    <th align="left" style="border: 1px solid #1f4e78; color: #ffffff;">Order ID</th>
+                    <th align="left" style="border: 1px solid #1f4e78; color: #ffffff;">Item</th>
+                    <th align="center" style="border: 1px solid #1f4e78; color: #ffffff;">Qty</th>
+                    <th align="right" style="border: 1px solid #1f4e78; color: #ffffff;">Unit Price</th>
+                    <th align="right" style="border: 1px solid #1f4e78; color: #ffffff;">Item Amount</th>
+                    <th align="right" style="border: 1px solid #1f4e78; color: #ffffff;">Order Total</th>
+                    <th align="center" style="border: 1px solid #1f4e78; color: #ffffff;">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% if consumption_rows %}
+                    {% set ns = namespace(total_qty=0, total_amt=0.0) %}
+                    {% for row in consumption_rows %}
+                      {% set ns.total_qty = ns.total_qty + (row.total_qty or 0) %}
+                      {% set ns.total_amt = ns.total_amt + (row.order_total or 0.0) %}
+                      {% set row_bg = '#f9fafb' if loop.index0 % 2 == 1 else '#ffffff' %}
+                      {% set role_bg = '#fce4d6' if row.user_role == 'ADMIN' else ('#fff2cc' if row.user_role == 'STAFF' else '#e9edf4') %}
+                      {% set status_bg = '#e2efda' if row.status in ['COMPLETED', 'SERVED'] else ('#fce4d6' if row.status == 'CANCELLED' else '#fff2cc') %}
+                      {% set span_count = row["items"]|length %}
+
+                      {% for it in row["items"] %}
+                        <tr style="background-color: {{ row_bg }};">
+                          {% if loop.first %}
+                            <td rowspan="{{ span_count }}" valign="middle" style="border: 1px solid #d1d5db; color: #111827;">
+                              <strong>{{ row.user_name }}</strong><br>
+                              <span style="font-family: 'Courier New', monospace; font-size: 10px; color: #6b7280;">{{ row.user_id }}</span>
+                            </td>
+                            <td rowspan="{{ span_count }}" align="center" valign="middle" style="border: 1px solid #d1d5db; font-weight: 700; background-color: {{ role_bg }}; color: #1f2937;">
+                              {{ row.user_role }}
+                            </td>
+                            <td rowspan="{{ span_count }}" valign="middle" style="border: 1px solid #d1d5db; font-family: 'Courier New', monospace; font-size: 11px; color: #374151;">
+                              {{ row.reservation_id }}
+                            </td>
+                            <td rowspan="{{ span_count }}" valign="middle" style="border: 1px solid #d1d5db; font-family: 'Courier New', monospace; font-size: 11px; color: #374151;">
+                              {{ row.order_id }}
+                            </td>
+                          {% endif %}
+
+                          <td valign="middle" style="border: 1px solid #d1d5db; color: #111827;">
+                            {{ it.item_name }}
+                          </td>
+                          <td align="center" valign="middle" style="border: 1px solid #d1d5db; color: #111827;">
+                            {{ it.quantity }}
+                          </td>
+                          <td align="right" valign="middle" style="border: 1px solid #d1d5db; color: #111827;">
+                            ₹{{ "%.2f"|format(it.unit_price) }}
+                          </td>
+                          <td align="right" valign="middle" style="border: 1px solid #d1d5db; color: #111827;">
+                            ₹{{ "%.2f"|format(it.line_total) }}
+                          </td>
+
+                          {% if loop.first %}
+                            <td rowspan="{{ span_count }}" align="right" valign="middle" style="border: 1px solid #d1d5db; font-weight: 700; color: #1f4e78;">
+                              ₹{{ "%.2f"|format(row.order_total) }}
+                            </td>
+                            <td rowspan="{{ span_count }}" align="center" valign="middle" style="border: 1px solid #d1d5db; font-weight: 700; background-color: {{ status_bg }}; color: #1f2937;">
+                              {{ row.status }}
+                            </td>
+                          {% endif %}
+                        </tr>
+                      {% endfor %}
+                    {% endfor %}
+
+                    <tr style="background-color: #e2efda; font-weight: 700;">
+                      <td colspan="5" align="right" style="border: 1px solid #d1d5db; color: #111827;">
+                        TOTAL MONTHLY CONSUMPTION
+                      </td>
+                      <td align="center" style="border: 1px solid #d1d5db; color: #111827;">
+                        {{ ns.total_qty }}
+                      </td>
+                      <td style="border: 1px solid #d1d5db;"></td>
+                      <td style="border: 1px solid #d1d5db;"></td>
+                      <td align="right" style="border: 1px solid #d1d5db; color: #1f4e78;">
+                        ₹{{ "%.2f"|format(ns.total_amt) }}
+                      </td>
+                      <td style="border: 1px solid #d1d5db;"></td>
+                    </tr>
+                  {% else %}
+                    <tr>
+                      <td colspan="10" align="center" style="border: 1px solid #d1d5db; padding: 16px; color: #6b7280;">
+                        No consumption records found for {{ period }}.
+                      </td>
+                    </tr>
+                  {% endif %}
+                </tbody>
+              </table>
+
+              <p style="margin: 16px 0 0 0; text-align: center; font-size: 12px; color: #6b7280;">
+                The Excel report (<code>.xlsx</code>) is attached to this email.
               </p>
             </td>
           </tr>

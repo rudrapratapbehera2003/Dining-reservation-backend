@@ -4,6 +4,8 @@ from orders.db_handler import OrderDbHandler
 from reservations.db_handler import ReservationDbHandler
 from notifications.email_helper import NotificationEngine
 from menu.db_handler import MenuDbHandler
+from zoneinfo import ZoneInfo
+from datetime import datetime
 
 class OrderHandler:
     @staticmethod
@@ -35,6 +37,39 @@ class OrderHandler:
 
         if reservation.get("user_id") != data.get("user_id") or data.get("user_id") != session.get("user_id"):
             return {"success": False, "message": "Please login with right credentials to place order."}, 403
+
+        res_status = reservation.get("status")
+        if res_status == "COMPLETED":
+            return {
+                "success": False,
+                "message": "Cannot place an order because the reservation is already completed."
+            }, 400
+        if res_status == "CANCELLED":
+            return {
+                "success": False,
+                "message": "Cannot place an order because the reservation is cancelled."
+            }, 400
+
+        res_time = reservation.get("reservation_time")
+        if not isinstance(res_time, datetime):
+            return {
+                "success": False,
+                "message": "Reservation time is missing or invalid."
+            }, 400
+
+        IST = ZoneInfo("Asia/Kolkata")
+        # PyMongo returns stored BSON dates in UTC (or naive if unattached); convert to IST
+        if res_time.tzinfo is None:
+            res_time_ist = res_time.replace(tzinfo=ZoneInfo("UTC")).astimezone(IST)
+        else:
+            res_time_ist = res_time.astimezone(IST)
+
+        now_ist = datetime.now(IST)
+        if res_time_ist.date() != now_ist.date():
+            return {
+                "success": False,
+                "message": "Orders can only be placed on the same day as the reservation."
+            }, 400
 
         menu_db = MenuDbHandler()
         seen_item_ids = set()

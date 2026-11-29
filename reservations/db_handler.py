@@ -2,6 +2,7 @@ from flask import current_app, session
 from db import get_pymongo_db
 from datetime import datetime, timedelta
 from bson.objectid import ObjectId
+from zoneinfo import ZoneInfo
 
 
 class ReservationDbHandler:
@@ -21,6 +22,10 @@ class ReservationDbHandler:
         return str(result.inserted_id)
 
     def check_table_conflict(self, table_id, start_time, duration_minutes=90):
+        IST = ZoneInfo("Asia/Kolkata")
+        if isinstance(start_time, datetime):
+            start_time = start_time.replace(tzinfo=IST) if start_time.tzinfo is None else start_time.astimezone(IST)
+
         end_time = start_time + timedelta(minutes=duration_minutes)
         query = {
             "table_id": str(table_id),
