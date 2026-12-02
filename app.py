@@ -2,6 +2,7 @@ import os
 from flask import Flask, session
 from db import init_app as init_db_app
 
+
 # Blueprint Imports (Notifications omitted as it is an internal service engine)
 from auth.views import auth_bp
 from tables.views import tables_bp
