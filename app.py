@@ -1,7 +1,6 @@
 import os
 from flask import Flask, session
 from db import init_app as init_db_app
-from flask_cors import CORS
 
 
 # Blueprint Imports (Notifications omitted as it is an internal service engine)
@@ -12,6 +11,7 @@ from reservations.views import reservations_bp
 from orders.views import orders_bp
 from reports.views import reports_bp
 from payments.views import payments_bp
+from flask_cors import CORS
 
 from dotenv import load_dotenv
 
