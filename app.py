@@ -1,6 +1,8 @@
 import os
 from flask import Flask, session
 from db import init_app as init_db_app
+from flask_cors import CORS
+
 
 # Blueprint Imports (Notifications omitted as it is an internal service engine)
 from auth.views import auth_bp
@@ -15,8 +17,24 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def _get_allowed_origins():
+    raw_origins = os.getenv("CORS_ORIGINS", "")
+    if raw_origins.strip():
+        return [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    return ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
 def create_app():
     app = Flask(__name__, instance_relative_config=True)
+
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": _get_allowed_origins()}},
+        supports_credentials=True,
+        allow_headers=["Content-Type", "Authorization"],
+        methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    )
 
     # Load configuration from instance/config.py
     app.config.from_pyfile('config.py', silent=False)
