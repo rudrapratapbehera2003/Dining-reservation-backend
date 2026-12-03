@@ -1,10 +1,11 @@
-from flask import  session
+from flask import session
 from reservations.db_handler import ReservationDbHandler
 from tables.db_handler import TableDbHandler
 from notifications.email_helper import NotificationEngine
 from auth.db_handler import AuthDbHandler
+from menu.db_handler import MenuDbHandler
 from zoneinfo import ZoneInfo
-from datetime import  datetime, timezone
+from datetime import datetime, timezone
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -19,6 +20,7 @@ def _serialize_dt_ist(value):
         aware = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
         return aware.astimezone(IST).isoformat()
     return value
+
 
 class ReservationHandler:
     @staticmethod
@@ -39,7 +41,6 @@ class ReservationHandler:
                     errors["reservation_time"] = "Reservation time must be in the future."
             except (ValueError, AttributeError):
                 errors["reservation_time"] = "Invalid ISO date/time format."
-
         return errors
 
     @classmethod
@@ -48,17 +49,18 @@ class ReservationHandler:
         if errors:
             return {"success": False, "errors": errors}, 400
         user = AuthDbHandler().get_user_by_id(data.get("user_id"))
+        if isinstance(user, list):
+            user = user[0] if user else None
         if not user:
-            return {"success": False, "errors":{"unauthorized":"Please login!"}}, 401
+            return {"success": False, "errors": {"unauthorized": "Please login!"}}, 401
         if session.get("user_id") != data.get("user_id"):
-            return {"success": False, "errors": {"unauthorized":"Please login with right credentials."}}, 401
+            return {"success": False, "errors": {"unauthorized": "Please login with right credentials."}}, 401
 
         res_time = _parse_iso_to_ist(data["reservation_time"])
-
         table_db = TableDbHandler()
         table = table_db.get_table_by_id(data["table_id"])
-        mobile_no = session.get("phone")
-        user_email = session.get('user_email')
+        mobile_no = user.get("phone") or session.get("phone")
+        user_email = user.get("email") or session.get("user_email")
 
         if not table:
             return {"success": False, "message": "Selected table does not exist."}, 404
@@ -67,14 +69,12 @@ class ReservationHandler:
         if data["guest_count"] > table["capacity"]:
             return {"success": False, "message": f"Guest count exceeds table capacity of {table['capacity']}."}, 400
         if data["guest_count"] < table.get("min_capacity", 1):
-            return {"success": False,
-                    "message": f"Guest count is below minimum capacity of {table.get('min_capacity', 1)}."}, 400
+            return {"success": False, "message": f"Guest count is below minimum capacity of {table.get('min_capacity', 1)}."}, 400
 
         res_db = ReservationDbHandler()
         duration = data.get("duration_minutes", 90)
         if res_db.check_table_conflict(data["table_id"], res_time, duration):
             return {"success": False, "message": "Table is already reserved for the requested time slot."}, 409
-
 
         res_doc = {
             "user_id": data["user_id"],
@@ -86,34 +86,27 @@ class ReservationHandler:
             "special_request": data.get("special_request", ""),
             "status": "PENDING"
         }
-
         res_id = res_db.insert_reservation(res_doc)
-
 
         if user_email:
             notification_context = {
-                "user_name": data.get("user_name", "Valued Guest"),
+                "user_name": user.get("name", "Valued Guest"),
                 "reservation_id": res_id,
                 "reservation_time": res_time.strftime("%B %d, %Y at %I:%M %p IST"),
                 "guest_count": data["guest_count"],
                 "table_number": table.get("table_number", "Assigned at arrival")
             }
-
             NotificationEngine.send_async(
                 recipient_email=user_email,
-                subject="🍽️ Your Dining Table Reservation is Confirmed",
+                subject="Your Dining Table Reservation is Confirmed",
                 template_name="reservation_confirmation.html",
                 context=notification_context
             )
-
-
         return {"success": True, "message": "Reservation created successfully.", "reservation_id": res_id}, 201
 
     @classmethod
     def get_user_reservations(cls, user_id):
-        IST = ZoneInfo("Asia/Kolkata")
-        res_db = ReservationDbHandler()
-        reservations = res_db.get_reservations({"user_id": user_id})
+        reservations = ReservationDbHandler().get_reservations({"user_id": user_id})
         for r in reservations:
             r["_id"] = str(r["_id"])
             r["reservation_time"] = _serialize_dt_ist(r.get("reservation_time"))
@@ -126,12 +119,10 @@ class ReservationHandler:
         valid_statuses = ["PENDING", "CONFIRMED", "SEATED", "COMPLETED", "CANCELLED"]
         if status not in valid_statuses:
             return {"success": False, "message": f"Status must be one of {valid_statuses}."}, 400
-
         res_db = ReservationDbHandler()
         reservation = res_db.get_reservation_by_id(res_id)
         if not reservation:
             return {"success": False, "message": "Reservation not found."}, 404
-
         modified = res_db.update_reservation_status(res_id, status)
         if modified > 0 or reservation["status"] == status:
             return {"success": True, "message": "Reservation status updated successfully."}, 200
@@ -139,18 +130,53 @@ class ReservationHandler:
 
     @classmethod
     def get_all_reservations_for_admin(cls):
-        IST = ZoneInfo("Asia/Kolkata")
-        res_db = ReservationDbHandler()
-        reservations = res_db.get_all_reservations_with_orders()
+        reservations = ReservationDbHandler().get_all_reservations_with_orders()
+        auth_db = AuthDbHandler()
+        table_db = TableDbHandler()
+        menu_db = MenuDbHandler()
 
         for r in reservations:
+            user_id = str(r.get("user_id", ""))
+            user = auth_db.get_user_by_id(user_id) if user_id else None
+            if isinstance(user, list):
+                user = user[0] if user else None
+            table = table_db.get_table_by_id(str(r.get("table_id", ""))) if r.get("table_id") else None
+
             r["_id"] = str(r["_id"])
+            r["user_id"] = user_id
+            r["table_id"] = str(r.get("table_id", ""))
             r["reservation_time"] = _serialize_dt_ist(r.get("reservation_time"))
             r["created_at"] = _serialize_dt_ist(r.get("created_at"))
+            r["customer"] = {
+                "name": (user or {}).get("name") or "Customer",
+                "phone": (user or {}).get("phone") or r.get("user_phone") or "",
+                "email": (user or {}).get("email") or ""
+            }
+            r["user_name"] = r["customer"]["name"]
+            r["user_phone"] = r["customer"]["phone"]
+            r["user_email"] = r["customer"]["email"]
+            r["table_number"] = (table or {}).get("table_number", "—")
+            r["table_design_url"] = (table or {}).get("design_id", "")
+            r["table"] = {
+                "table_number": r["table_number"],
+                "zone": (table or {}).get("zone", ""),
+                "design_id": r["table_design_url"]
+            }
 
             for order in r.get("orders", []):
                 order["_id"] = str(order["_id"])
                 order["created_at"] = _serialize_dt_ist(order.get("created_at"))
-
+                order["reservation_id"] = r["_id"]
+                order["user_id"] = user_id
+                order["customer"] = r["customer"]
+                order["table_number"] = r["table_number"]
+                for item in order.get("items", []):
+                    item_id = str(item.get("item_id", ""))
+                    menu_item = menu_db.get_menu_item_by_id(item_id) if item_id else None
+                    if menu_item:
+                        item["name"] = item.get("name") or menu_item.get("item_name") or "Menu item"
+                        item["image_url"] = item.get("image_url") or menu_item.get("image_url", "")
+                    else:
+                        item["name"] = item.get("name") or "Menu item"
+                        item["image_url"] = item.get("image_url", "")
         return {"success": True, "reservations": reservations}, 200
-
