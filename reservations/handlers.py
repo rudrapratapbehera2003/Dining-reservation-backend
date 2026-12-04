@@ -180,8 +180,8 @@ class ReservationHandler:
                     menu_item = menu_db.get_menu_item_by_id(item_id) if item_id else None
                     if menu_item:
                         item["name"] = item.get("name") or menu_item.get("item_name") or "Menu item"
-                        item["image_url"] = item.get("image_url") or menu_item.get("image_url", "")
+                        item["image_url"] = GoogleDriveHelper.normalize_gdrive_url(item.get("image_url") or menu_item.get("image_url", ""))
                     else:
                         item["name"] = item.get("name") or "Menu item"
-                        item["image_url"] = item.get("image_url", "")
+                        item["image_url"] = GoogleDriveHelper.normalize_gdrive_url(item.get("image_url", ""))
         return {"success": True, "reservations": reservations}, 200
