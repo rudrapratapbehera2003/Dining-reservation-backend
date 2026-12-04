@@ -51,6 +51,8 @@ class MenuHandler:
 
     @classmethod
     def update_item(cls, item_id, data):
+        if session.get("role") != "admin":
+            return {"success": False, "message": "Only admins can update menu items."}, 403
         db_handler = MenuDbHandler()
         item = db_handler.get_menu_item_by_id(item_id)
         if not item:
@@ -77,6 +79,8 @@ class MenuHandler:
 
     @classmethod
     def delete_item(cls, item_id):
+        if session.get("role") != "admin":
+            return {"success": False, "message": "Only admins can delete menu items."}, 403
         db_handler = MenuDbHandler()
         deleted = db_handler.delete_menu_item(item_id)
         if deleted > 0:
