@@ -3,6 +3,7 @@ from orders.db_handler import OrderDbHandler
 from reservations.db_handler import ReservationDbHandler
 from notifications.email_helper import NotificationEngine
 from menu.db_handler import MenuDbHandler
+from utils.gdrive_helper import GoogleDriveHelper
 from zoneinfo import ZoneInfo
 from datetime import datetime
 
@@ -41,11 +42,6 @@ class OrderHandler:
         res_time = reservation.get("reservation_time")
         if not isinstance(res_time, datetime):
             return {"success": False, "message": "Reservation time is missing or invalid."}, 400
-        ist = ZoneInfo("Asia/Kolkata")
-        res_time_ist = res_time.replace(tzinfo=ZoneInfo("UTC")).astimezone(ist) if res_time.tzinfo is None else res_time.astimezone(ist)
-        if res_time_ist.date() != datetime.now(ist).date():
-            return {"success": False, "message": "Orders can only be placed on the same day as the reservation."}, 400
-
         menu_db = MenuDbHandler()
         seen_item_ids = set()
         total_amount = 0.0
@@ -107,15 +103,24 @@ class OrderHandler:
 
     @classmethod
     def get_reservation_orders(cls, reservation_id):
+        reservation = ReservationDbHandler().get_reservation_by_id(reservation_id)
+        if not reservation:
+            return {"success": False, "message": "Reservation not found."}, 404
+        if session.get("user_id") != reservation.get("user_id") and session.get("role") != "admin":
+            return {"success": False, "message": "You can only view orders for your own reservation."}, 403
         orders = OrderDbHandler().get_orders({"reservation_id": reservation_id})
         menu_db = MenuDbHandler()
         for order in orders:
             order["_id"] = str(order["_id"])
+            created_at = order.get("created_at")
+            if isinstance(created_at, datetime):
+                aware = created_at.replace(tzinfo=ZoneInfo("UTC")) if created_at.tzinfo is None else created_at
+                order["created_at"] = aware.astimezone(ZoneInfo("Asia/Kolkata")).isoformat()
             for item in order.get("items", []):
                 menu_item = menu_db.get_menu_item_by_id(str(item.get("item_id", ""))) if item.get("item_id") else None
                 if menu_item:
                     item["name"] = item.get("name") or menu_item.get("item_name") or "Menu item"
-                    item["image_url"] = item.get("image_url") or menu_item.get("image_url", "")
+                    item["image_url"] = GoogleDriveHelper.normalize_gdrive_url(item.get("image_url") or menu_item.get("image_url", ""))
         return {"success": True, "orders": orders}, 200
 
     @classmethod
