@@ -46,6 +46,7 @@ class MenuHandler:
         items = db_handler.get_all_menu_items(query)
         for item in items:
             item["_id"] = str(item["_id"])
+            item["image_url"] = GoogleDriveHelper.normalize_gdrive_url(item.get("image_url", ""))
         return {"success": True, "menu_items": items}, 200
 
     @classmethod
