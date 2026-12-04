@@ -4,7 +4,6 @@ from reservations.db_handler import ReservationDbHandler
 from notifications.email_helper import NotificationEngine
 from menu.db_handler import MenuDbHandler
 from utils.gdrive_helper import GoogleDriveHelper
-from datetime import timezone
 from zoneinfo import ZoneInfo
 from datetime import datetime
 
@@ -104,6 +103,11 @@ class OrderHandler:
 
     @classmethod
     def get_reservation_orders(cls, reservation_id):
+        reservation = ReservationDbHandler().get_reservation_by_id(reservation_id)
+        if not reservation:
+            return {"success": False, "message": "Reservation not found."}, 404
+        if session.get("user_id") != reservation.get("user_id") and session.get("role") != "admin":
+            return {"success": False, "message": "You can only view orders for your own reservation."}, 403
         orders = OrderDbHandler().get_orders({"reservation_id": reservation_id})
         menu_db = MenuDbHandler()
         for order in orders:
