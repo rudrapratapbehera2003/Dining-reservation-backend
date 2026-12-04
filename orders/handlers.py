@@ -43,11 +43,6 @@ class OrderHandler:
         res_time = reservation.get("reservation_time")
         if not isinstance(res_time, datetime):
             return {"success": False, "message": "Reservation time is missing or invalid."}, 400
-        ist = ZoneInfo("Asia/Kolkata")
-        res_time_ist = res_time.replace(tzinfo=ZoneInfo("UTC")).astimezone(ist) if res_time.tzinfo is None else res_time.astimezone(ist)
-        if res_time_ist.date() != datetime.now(ist).date():
-            return {"success": False, "message": "Orders can only be placed on the same day as the reservation."}, 400
-
         menu_db = MenuDbHandler()
         seen_item_ids = set()
         total_amount = 0.0
