@@ -4,6 +4,7 @@ from tables.db_handler import TableDbHandler
 from notifications.email_helper import NotificationEngine
 from auth.db_handler import AuthDbHandler
 from menu.db_handler import MenuDbHandler
+from utils.gdrive_helper import GoogleDriveHelper
 from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 
@@ -66,11 +67,6 @@ class ReservationHandler:
             return {"success": False, "message": "Selected table does not exist."}, 404
         if not table.get("is_active", True):
             return {"success": False, "message": "Selected table is inactive."}, 400
-        if data["guest_count"] > table["capacity"]:
-            return {"success": False, "message": f"Guest count exceeds table capacity of {table['capacity']}."}, 400
-        if data["guest_count"] < table.get("min_capacity", 1):
-            return {"success": False, "message": f"Guest count is below minimum capacity of {table.get('min_capacity', 1)}."}, 400
-
         res_db = ReservationDbHandler()
         duration = data.get("duration_minutes", 90)
         if res_db.check_table_conflict(data["table_id"], res_time, duration):
@@ -106,12 +102,20 @@ class ReservationHandler:
 
     @classmethod
     def get_user_reservations(cls, user_id):
+        if session.get("user_id") != user_id:
+            return {"success": False, "message": "You can only view your own reservations."}, 403
         reservations = ReservationDbHandler().get_reservations({"user_id": user_id})
+        table_db = TableDbHandler()
         for r in reservations:
+            table = table_db.get_table_by_id(str(r.get("table_id", ""))) if r.get("table_id") else None
             r["_id"] = str(r["_id"])
+            r["table_id"] = str(r.get("table_id", ""))
             r["reservation_time"] = _serialize_dt_ist(r.get("reservation_time"))
-            if "created_at" in r:
-                r["created_at"] = _serialize_dt_ist(r.get("created_at"))
+            r["created_at"] = _serialize_dt_ist(r.get("created_at"))
+            image = GoogleDriveHelper.normalize_gdrive_url((table or {}).get("image_url") or (table or {}).get("design_id", ""))
+            r["table_number"] = (table or {}).get("table_number", "—")
+            r["table_image_url"] = image
+            r["table"] = {"table_number": r["table_number"], "zone": (table or {}).get("zone", ""), "image_url": image, "design_id": image}
         return {"success": True, "reservations": reservations}, 200
 
     @classmethod
@@ -156,11 +160,12 @@ class ReservationHandler:
             r["user_phone"] = r["customer"]["phone"]
             r["user_email"] = r["customer"]["email"]
             r["table_number"] = (table or {}).get("table_number", "—")
-            r["table_design_url"] = (table or {}).get("design_id", "")
+            r["table_design_url"] = GoogleDriveHelper.normalize_gdrive_url((table or {}).get("image_url") or (table or {}).get("design_id", ""))
             r["table"] = {
                 "table_number": r["table_number"],
                 "zone": (table or {}).get("zone", ""),
-                "design_id": r["table_design_url"]
+                "design_id": r["table_design_url"],
+                "image_url": r["table_design_url"]
             }
 
             for order in r.get("orders", []):
