@@ -3,6 +3,8 @@ from orders.db_handler import OrderDbHandler
 from reservations.db_handler import ReservationDbHandler
 from notifications.email_helper import NotificationEngine
 from menu.db_handler import MenuDbHandler
+from utils.gdrive_helper import GoogleDriveHelper
+from datetime import timezone
 from zoneinfo import ZoneInfo
 from datetime import datetime
 
@@ -111,11 +113,15 @@ class OrderHandler:
         menu_db = MenuDbHandler()
         for order in orders:
             order["_id"] = str(order["_id"])
+            created_at = order.get("created_at")
+            if isinstance(created_at, datetime):
+                aware = created_at.replace(tzinfo=ZoneInfo("UTC")) if created_at.tzinfo is None else created_at
+                order["created_at"] = aware.astimezone(ZoneInfo("Asia/Kolkata")).isoformat()
             for item in order.get("items", []):
                 menu_item = menu_db.get_menu_item_by_id(str(item.get("item_id", ""))) if item.get("item_id") else None
                 if menu_item:
                     item["name"] = item.get("name") or menu_item.get("item_name") or "Menu item"
-                    item["image_url"] = item.get("image_url") or menu_item.get("image_url", "")
+                    item["image_url"] = GoogleDriveHelper.normalize_gdrive_url(item.get("image_url") or menu_item.get("image_url", ""))
         return {"success": True, "orders": orders}, 200
 
     @classmethod
