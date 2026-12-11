@@ -107,9 +107,15 @@ class OrderHandler:
                 "item_count": sum(item["quantity"] for item in validated_items),
                 "total_amount": order_doc["total_amount"],
                 "reservation_id": data["reservation_id"],
-                "reservation_time": res_time.strftime("%B %d, %Y at %I:%M %p"),
+                "reservation_time": (
+                    res_time.replace(tzinfo=timezone.utc)
+                    if res_time.tzinfo is None else res_time
+                ).astimezone(ZoneInfo("Asia/Kolkata")).strftime("%B %d, %Y at %I:%M %p IST"),
                 "table_number": (table or {}).get("table_number", "To be assigned"),
                 "table_zone": (table or {}).get("zone", ""),
+                "table_image_url": GoogleDriveHelper.normalize_gdrive_url(
+                    (table or {}).get("image_url") or (table or {}).get("design_id") or ""
+                ),
                 "reservation_status": reservation.get("status", "PENDING"),
             }
             NotificationEngine.send_async(
