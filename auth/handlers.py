@@ -25,8 +25,7 @@ class AuthHandler:
     @staticmethod
     def _verification_collection():
         db_handler = AuthDbHandler()
-        db_name = current_app.config.get("DEFAULT_DB_NAME", "dining_reservation_db")
-        return db_handler.db.get_database(db_name)[VERIFICATION_COLLECTION]
+        return db_handler.db.get_database(db_handler._get_db_name())[VERIFICATION_COLLECTION]
 
     @staticmethod
     def validate_payload(data, is_login=False):
@@ -190,7 +189,10 @@ class AuthHandler:
             return {"success": False, "message": "Invalid email or password."}, 401
 
         role = str(user.get("role", "customer")).strip().lower()
+        db_name = session.get("DB_NAME")
         session.clear()
+        if db_name:
+            session["DB_NAME"] = db_name
         session["user_id"] = str(user["_id"])
         session["role"] = role
         session["user_email"] = user.get("email")
