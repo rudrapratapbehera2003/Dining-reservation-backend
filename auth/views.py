@@ -5,6 +5,18 @@ from auth.handlers import AuthHandler
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
+@auth_bp.route("/register/send-code", methods=["POST"])
+def send_registration_code():
+    response, status_code = AuthHandler.send_email_verification_code(request.get_json() or {})
+    return jsonify(response), status_code
+
+
+@auth_bp.route("/register/verify-code", methods=["POST"])
+def verify_registration_code():
+    response, status_code = AuthHandler.verify_email_code(request.get_json() or {})
+    return jsonify(response), status_code
+
+
 @auth_bp.route("/register", methods=["POST"])
 def register():
     response, status_code = AuthHandler.register_user(request.get_json() or {})
@@ -30,7 +42,7 @@ def current_user():
             "name": session.get("user_name"),
             "email": session.get("user_email"),
             "phone": session.get("phone"),
-            "role": session.get("role", "customer"),
+            "role": str(session.get("role", "customer")).strip().lower(),
         },
     }), 200
 
