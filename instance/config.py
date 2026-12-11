@@ -1,41 +1,3 @@
-# import os
-# from dotenv import load_dotenv
-#
-# load_dotenv()
-#
-# BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-#
-# # OS Settings
-# SERVER_TYPE = os.environ.get('SERVER_TYPE', 'LOCAL')
-# SECRET_KEY = os.environ['SECRET_KEY']
-#
-# MONGO_AUTH_USERNAME = os.environ.get("MONGO_AUTH_USERNAME", "")
-# MONGO_AUTH_PASSWORD = os.environ.get("MONGO_AUTH_PASSWORD", "")
-#
-# MONGO_CONNECTION_STRINGS = {
-#     "LOCAL": os.environ.get("MONGO_LOCAL_URI", "mongodb://localhost:27017"),
-#     "TEST": f"mongodb+srv://{MONGO_AUTH_USERNAME}:{MONGO_AUTH_PASSWORD}@cluster0.mongodb.net/test?retryWrites=true&w=majority",
-#     "PROD": f"mongodb+srv://{MONGO_AUTH_USERNAME}:{MONGO_AUTH_PASSWORD}@cluster0.mongodb.net/test?retryWrites=true&w=majority"
-# }
-# MONGO_ATLAS_CONNECTION_STRING = MONGO_CONNECTION_STRINGS[SERVER_TYPE]
-# DEFAULT_DB_NAME = os.environ.get("DB_NAME", "dining_reservation_db")
-#
-# # Mail server credentials
-# MAIL_SERVER = os.environ.get("MAIL_SERVER")
-# MAIL_PORT = os.environ.get("MAIL_PORT")
-# MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
-# MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
-#
-#
-# # Collections
-# MONGO_COL_USERS: str = "dining_users"
-# MONGO_COL_TABLES: str = "dining_tables"
-# MONGO_COL_MENU: str = "dining_menu"
-# MONGO_COL_RESERVATIONS: str = "dining_reservations"
-# MONGO_COL_NOTIFICATIONS: str = "dining_notifications"
-# MONGO_COL_ORDERS: str = "orders"
-
-
 import os
 from dotenv import load_dotenv
 
@@ -45,6 +7,19 @@ load_dotenv(os.path.join(BASE_DIR, ".env"), override=False)
 # Server / Environment Settings
 SERVER_TYPE = os.environ.get("SERVER_TYPE", "LOCAL").upper()
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
+
+# Browser session settings. Cross-site production deployments must use
+# SameSite=None and Secure=True so the browser sends the login session cookie.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = os.environ.get(
+    "SESSION_COOKIE_SAMESITE",
+    "None" if SERVER_TYPE == "PROD" else "Lax",
+)
+SESSION_COOKIE_SECURE = os.environ.get(
+    "SESSION_COOKIE_SECURE",
+    "true" if SERVER_TYPE == "PROD" else "false",
+).strip().lower() in ("true", "1", "yes")
+SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "dining_session")
 
 # MongoDB Settings
 MONGO_AUTH_USERNAME = os.environ.get("MONGO_AUTH_USERNAME", "")

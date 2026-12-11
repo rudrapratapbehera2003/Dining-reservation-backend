@@ -1,32 +1,64 @@
 import re
 from functools import lru_cache
+from urllib.parse import parse_qs, urlparse
 
 
 class GoogleDriveHelper:
+    """Normalize public Drive share links to image-oriented thumbnail URLs."""
+
     @staticmethod
-    @lru_cache(maxsize=256)
+    @lru_cache(maxsize=512)
     def normalize_gdrive_url(url: str) -> str:
-        """
-        Converts standard Google Drive sharing URLs into direct media stream links
-        and caches the result in-memory to protect against rate limits.
-        """
-        if not url or not isinstance(url, str) or "drive.google.com" not in url:
-            return url
+        if not isinstance(url, str):
+            return ""
+        value = url.strip().strip('"').strip("'")
+        if not value:
+            return ""
+        if value.startswith("//"):
+            value = "https:" + value
+        if not value.lower().startswith(("http://", "https://")):
+            return value
+
+        parsed = urlparse(value)
+        host = (parsed.hostname or "").lower()
+        if host not in {"drive.google.com", "docs.google.com", "drive.usercontent.google.com"}:
+            return value
 
         file_id = None
+        patterns = (
+            r"/file/d/([A-Za-z0-9_-]+)",
+            r"/document/d/([A-Za-z0-9_-]+)",
+            r"/spreadsheets/d/([A-Za-z0-9_-]+)",
+            r"/presentation/d/([A-Za-z0-9_-]+)",
+            r"/d/([A-Za-z0-9_-]+)",
+        )
+        for pattern in patterns:
+            match = re.search(pattern, parsed.path)
+            if match:
+                file_id = match.group(1)
+                break
+        if not file_id:
+            params = parse_qs(parsed.query)
+            file_id = (params.get("id") or [None])[0]
+        if not file_id:
+            return value
 
-        # Match /file/d/FILE_ID/
-        match_file_d = re.search(r'/file/d/([a-zA-Z0-9_-]+)', url)
-        if match_file_d:
-            file_id = match_file_d.group(1)
-        else:
-            # Match ?id=FILE_ID or &id=FILE_ID
-            match_id = re.search(r'[?&]id=([a-zA-Z0-9_-]+)', url)
-            if match_id:
-                file_id = match_id.group(1)
+        # Drive's thumbnail endpoint is intended for image embedding and avoids
+        # the HTML preview page returned by /file/d/.../view links.
+        return f"https://drive.google.com/thumbnail?id={file_id}&sz=w1600"
 
-        if file_id:
-            # Transform into direct downloadable/viewable link format
-            return f"https://drive.google.com/uc?export=view&id={file_id}"
-
-        return url
+    @staticmethod
+    def image_fallback_urls(url: str):
+        normalized = GoogleDriveHelper.normalize_gdrive_url(url)
+        if not normalized:
+            return []
+        parsed = urlparse(normalized)
+        if parsed.hostname == "drive.google.com":
+            file_id = (parse_qs(parsed.query).get("id") or [None])[0]
+            if file_id:
+                return [
+                    normalized,
+                    f"https://lh3.googleusercontent.com/d/{file_id}",
+                    f"https://drive.google.com/uc?export=view&id={file_id}",
+                ]
+        return [normalized]
