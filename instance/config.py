@@ -8,16 +8,26 @@ load_dotenv(os.path.join(BASE_DIR, ".env"), override=False)
 SERVER_TYPE = os.environ.get("SERVER_TYPE", "LOCAL").upper()
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
 
-# Browser session settings. Cross-site production deployments must use
-# SameSite=None and Secure=True so the browser sends the login session cookie.
+# Browser session settings.
+# A deployed HTTPS frontend talking to a separately hosted API needs a
+# cross-site cookie. Infer this from the configured frontend origins as well
+# as SERVER_TYPE so a missing SERVER_TYPE=PROD cannot silently break login.
+_configured_origins = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+_cross_site_deployment = SERVER_TYPE == "PROD" or any(
+    origin.startswith("https://") for origin in _configured_origins
+)
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = os.environ.get(
     "SESSION_COOKIE_SAMESITE",
-    "None" if SERVER_TYPE == "PROD" else "Lax",
+    "None" if _cross_site_deployment else "Lax",
 )
 SESSION_COOKIE_SECURE = os.environ.get(
     "SESSION_COOKIE_SECURE",
-    "true" if SERVER_TYPE == "PROD" else "false",
+    "true" if _cross_site_deployment else "false",
 ).strip().lower() in ("true", "1", "yes")
 SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "dining_session")
 

@@ -1,61 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-</head>
-<body style="margin: 0; padding: 32px 16px; background-color: #f8f9fa; font-family: Arial, Helvetica, sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f9fa;">
-    <tr>
-      <td align="center">
-        <!-- Main Card Container -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
-          <!-- Primary Blue Header -->
-          <tr>
-            <td align="center" style="background-color: #0d6efd; color: #ffffff; padding: 24px 20px;">
-              <h2 style="margin: 0; font-size: 22px; font-weight: 700; color: #ffffff;">
-                &#129534; Order Receipt
-              </h2>
-            </td>
-          </tr>
-
-          <!-- Card Body -->
-          <tr>
-            <td style="padding: 28px 24px; color: #212529;">
-              <p style="margin: 0 0 8px 0; font-size: 18px;">
-                Hello <strong>{{ user_name }}</strong>,
-              </p>
-              <p style="margin: 0 0 20px 0; font-size: 14px; color: #6c757d;">
-                Your food order has been placed and sent to the kitchen.
-              </p>
-
-              <!-- Summary Box -->
-              <table width="100%" cellpadding="14" cellspacing="0" border="0" style="background-color: #f8f9fa; border: 1px solid #e9ecef; border-radius: 10px; margin-bottom: 22px; font-size: 14px;">
-                <tr>
-                  <td style="padding-bottom: 6px; color: #212529;">
-                    <strong>Order ID:</strong>
-                    <span style="font-family: 'Courier New', Courier, monospace; color: #212529;">
-                      {{ order_id }}
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="padding-top: 6px; color: #212529;">
-                    <strong>Total Amount:</strong>
-                    <span style="color: #198754; font-weight: 700;">
-                      ₹{{ "%.2f"|format(total_amount) }}
-                    </span>
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin: 0; text-align: center; font-size: 13px; color: #6c757d;">
-                Fresh food on the way!
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:28px 12px;background:#f4f2ed;font-family:Arial,Helvetica,sans-serif;color:#24332c;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:680px;margin:auto;background:#fff;border-radius:18px;overflow:hidden;">
+<tr><td style="padding:30px 34px;background:#153f32;color:#fff;"><div style="font-size:12px;letter-spacing:3px;color:#d8c39a;">DINERESERVE</div><h1 style="font-size:27px;margin:12px 0 6px;color:#fff;">Your order is received</h1><p style="margin:0;color:#e5eee9;font-size:14px;">A complete summary of your pre-order is below.</p></td></tr>
+<tr><td style="padding:30px 34px;"><p style="font-size:16px;margin:0 0 8px;">Hello {{ user_name }},</p><p style="font-size:14px;color:#647169;line-height:1.7;margin:0 0 22px;">Thank you for your order. We have sent it to the restaurant for preparation according to your reservation.</p>
+<div style="padding:16px 18px;background:#f7f5ef;border-radius:12px;margin-bottom:22px;"><div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#7b867e;">Order reference</div><div style="font-size:18px;font-weight:700;color:#153f32;margin-top:6px;word-break:break-all;">{{ order_id }}</div><div style="font-size:12px;color:#647169;margin-top:7px;">Placed {{ order_date }}</div></div>
+<h2 style="font-size:16px;color:#153f32;margin:0 0 12px;">Items ordered</h2>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="9" style="border-collapse:collapse;font-size:13px;"><thead><tr style="background:#f7f5ef;"><th align="left" style="color:#647169;">Item</th><th align="center" style="color:#647169;">Qty</th><th align="right" style="color:#647169;">Unit price</th><th align="right" style="color:#647169;">Amount</th></tr></thead><tbody>
+{% for item in items %}<tr><td style="border-bottom:1px solid #edf0ec;font-weight:600;">{{ item.name }}</td><td align="center" style="border-bottom:1px solid #edf0ec;">{{ item.quantity }}</td><td align="right" style="border-bottom:1px solid #edf0ec;">₹{{ "%.2f"|format(item.unit_price if item.unit_price is defined else item.price) }}</td><td align="right" style="border-bottom:1px solid #edf0ec;">₹{{ "%.2f"|format(item.line_total if item.line_total is defined else (item.price * item.quantity)) }}</td></tr>{% endfor %}
+</tbody></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="8" style="margin-top:14px;font-size:14px;"><tr><td style="color:#647169;">Total quantity</td><td align="right">{{ item_count }}</td></tr><tr><td style="font-size:17px;font-weight:700;color:#153f32;border-top:1px solid #dfe5df;padding-top:14px;">Order total</td><td align="right" style="font-size:20px;font-weight:700;color:#153f32;border-top:1px solid #dfe5df;padding-top:14px;">₹{{ "%.2f"|format(total_amount) }}</td></tr></table>
+<h2 style="font-size:16px;color:#153f32;margin:26px 0 12px;">Linked reservation</h2>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="9" style="background:#faf9f6;border-radius:10px;font-size:13px;"><tr><td style="color:#738077;">Reservation reference</td><td align="right" style="font-weight:600;word-break:break-all;">{{ reservation_id }}</td></tr><tr><td style="color:#738077;">Date &amp; time</td><td align="right">{{ reservation_time }}</td></tr><tr><td style="color:#738077;">Table</td><td align="right">{{ table_number }}</td></tr><tr><td style="color:#738077;">Area / zone</td><td align="right">{{ table_zone or "To be confirmed" }}</td></tr><tr><td style="color:#738077;">Reservation status</td><td align="right">{{ reservation_status }}</td></tr></table>
+{% if table_image_url %}<div style="margin:16px 0 0;"><img src="{{ table_image_url }}" alt="Reserved table" style="display:block;width:100%;max-width:520px;max-height:240px;object-fit:cover;border-radius:12px;"></div>{% endif %}
+<div style="margin-top:20px;font-size:12px;color:#738077;line-height:1.7;">Customer: {{ user_name }} · {{ user_email }} · {{ user_phone or "Phone not provided" }}</div>
+<p style="font-size:13px;color:#647169;line-height:1.7;margin:24px 0 0;">Keep this receipt for your records. The restaurant may contact you if it needs to clarify any order details.</p></td></tr>
+<tr><td style="padding:18px 34px;background:#faf9f6;color:#89928c;font-size:11px;text-align:center;">© DineReserve · We look forward to serving you</td></tr></table></body></html>

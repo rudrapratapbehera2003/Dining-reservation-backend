@@ -1,69 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-</head>
-<body style="margin: 0; padding: 32px 16px; background-color: #f8f9fa; font-family: Arial, Helvetica, sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8f9fa;">
-    <tr>
-      <td align="center">
-        <!-- Card Container -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
-          <!-- Header -->
-          <tr>
-            <td align="center" style="background-color: #198754; color: #ffffff; padding: 24px 20px;">
-              <h2 style="margin: 0; font-size: 22px; font-weight: 700; color: #ffffff;">
-                &#127869; Reservation Confirmed
-              </h2>
-            </td>
-          </tr>
-
-          <!-- Card Body -->
-          <tr>
-            <td style="padding: 28px 24px; color: #212529;">
-              <p style="margin: 0 0 8px 0; font-size: 18px;">
-                Hello <strong>{{ user_name }}</strong>,
-              </p>
-              <p style="margin: 0 0 22px 0; font-size: 14px; color: #6c757d;">
-                Your table booking has been successfully secured.
-              </p>
-
-              <!-- Details Table -->
-              <table width="100%" cellpadding="12" cellspacing="0" border="0" style="border-top: 1px solid #e9ecef; margin-bottom: 22px; font-size: 14px;">
-                <tr>
-                  <td style="border-bottom: 1px solid #e9ecef; font-weight: 600; color: #212529;">
-                    Reservation ID:
-                  </td>
-                  <td align="right" style="border-bottom: 1px solid #e9ecef; font-family: 'Courier New', Courier, monospace; color: #212529;">
-                    {{ reservation_id }}
-                  </td>
-                </tr>
-                <tr>
-                  <td style="border-bottom: 1px solid #e9ecef; font-weight: 600; color: #212529;">
-                    Date &amp; Time:
-                  </td>
-                  <td align="right" style="border-bottom: 1px solid #e9ecef; color: #212529;">
-                    {{ reservation_time }}
-                  </td>
-                </tr>
-                <tr>
-                  <td style="border-bottom: 1px solid #e9ecef; font-weight: 600; color: #212529;">
-                    Guest Count:
-                  </td>
-                  <td align="right" style="border-bottom: 1px solid #e9ecef; color: #212529;">
-                    {{ guest_count }} Guests
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin: 0; text-align: center; font-size: 13px; color: #6c757d;">
-                We look forward to hosting you!
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:28px 12px;background:#f4f2ed;font-family:Arial,Helvetica,sans-serif;color:#24332c;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:auto;background:#fff;border-radius:18px;overflow:hidden;">
+<tr><td style="padding:30px 34px;background:#153f32;color:#fff;"><div style="font-size:12px;letter-spacing:3px;color:#d8c39a;">DINERESERVE</div><h1 style="font-size:27px;margin:12px 0 6px;color:#fff;">Your table request is in</h1><p style="margin:0;color:#e5eee9;font-size:14px;">Thank you for choosing us. Here are your reservation details.</p></td></tr>
+<tr><td style="padding:30px 34px;"><p style="font-size:16px;margin:0 0 8px;">Hello {{ user_name }},</p><p style="font-size:14px;line-height:1.7;color:#647169;margin:0 0 22px;">We have received your reservation request. The restaurant will review it and update its confirmation status.</p>
+<div style="padding:16px 18px;background:#f7f5ef;border-radius:12px;margin-bottom:22px;"><div style="font-size:11px;color:#7b867e;letter-spacing:1.5px;text-transform:uppercase;">Reservation reference</div><div style="font-size:18px;font-weight:700;color:#153f32;margin-top:6px;word-break:break-all;">{{ reservation_id }}</div><div style="font-size:12px;color:#9a7540;margin-top:8px;">{{ reservation_status }}</div></div>
+<h2 style="font-size:16px;color:#153f32;margin:0 0 12px;">Reservation details</h2>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="10" style="font-size:13px;border-collapse:collapse;">
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Date &amp; time</td><td align="right" style="border-bottom:1px solid #edf0ec;font-weight:600;">{{ reservation_time }}</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Guests</td><td align="right" style="border-bottom:1px solid #edf0ec;font-weight:600;">{{ guest_count }}</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Duration</td><td align="right" style="border-bottom:1px solid #edf0ec;">{{ duration_minutes }} minutes</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Table</td><td align="right" style="border-bottom:1px solid #edf0ec;font-weight:600;">{{ table_number }}</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Area / zone</td><td align="right" style="border-bottom:1px solid #edf0ec;">{{ table_zone or "To be confirmed" }}</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Table capacity</td><td align="right" style="border-bottom:1px solid #edf0ec;">{{ table_capacity or "Not specified" }}</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Table style</td><td align="right" style="border-bottom:1px solid #edf0ec;">{{ table_shape or "Not specified" }}</td></tr>
+<tr><td style="border-bottom:1px solid #edf0ec;color:#738077;">Contact</td><td align="right" style="border-bottom:1px solid #edf0ec;">{{ user_phone or "Not provided" }}</td></tr></table>
+{% if table_image_url %}<div style="margin:22px 0;"><img src="{{ table_image_url }}" alt="Your selected table" style="display:block;width:100%;max-width:520px;max-height:260px;object-fit:cover;border-radius:12px;"></div>{% endif %}
+{% if special_request %}<div style="padding:14px 16px;background:#faf9f6;border-left:3px solid #c5a66d;margin-top:20px;"><div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#7b867e;">Special request</div><p style="font-size:13px;line-height:1.6;margin:7px 0 0;">{{ special_request }}</p></div>{% endif %}
+<p style="font-size:13px;color:#647169;line-height:1.7;margin:24px 0 0;">Please keep this email for your reference. We look forward to welcoming you.</p></td></tr>
+<tr><td style="padding:18px 34px;background:#faf9f6;color:#89928c;font-size:11px;text-align:center;">© DineReserve · Thank you for dining with us</td></tr></table></body></html>

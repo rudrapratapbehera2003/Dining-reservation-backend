@@ -1,11 +1,14 @@
 from flask import session
+from auth.permissions import is_admin_session
 from orders.db_handler import OrderDbHandler
 from reservations.db_handler import ReservationDbHandler
 from notifications.email_helper import NotificationEngine
 from menu.db_handler import MenuDbHandler
+from tables.db_handler import TableDbHandler
+from auth.db_handler import AuthDbHandler
 from utils.gdrive_helper import GoogleDriveHelper
 from zoneinfo import ZoneInfo
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class OrderHandler:
@@ -30,7 +33,6 @@ class OrderHandler:
         errors = cls.validate_payload(data)
         if errors:
             return {"success": False, "errors": errors}, 400
-
         reservation = ReservationDbHandler().get_reservation_by_id(data["reservation_id"])
         if not reservation:
             return {"success": False, "message": "Associated reservation not found."}, 404
@@ -42,6 +44,7 @@ class OrderHandler:
         res_time = reservation.get("reservation_time")
         if not isinstance(res_time, datetime):
             return {"success": False, "message": "Reservation time is missing or invalid."}, 400
+
         menu_db = MenuDbHandler()
         seen_item_ids = set()
         total_amount = 0.0
@@ -68,36 +71,58 @@ class OrderHandler:
                 return {"success": False, "message": f"Menu item '{item_name}' is currently unavailable."}, 400
 
             db_price = float(menu_item["price"])
-            total_amount += db_price * qty
+            line_total = round(db_price * qty, 2)
+            total_amount += line_total
             validated_items.append({
                 "item_id": item_id,
                 "name": item_name,
-                "image_url": menu_item.get("image_url", ""),
+                "image_url": GoogleDriveHelper.normalize_gdrive_url(menu_item.get("image_url", "")),
                 "quantity": qty,
-                "price": db_price
+                "unit_price": db_price,
+                "price": db_price,
+                "line_total": line_total,
             })
 
-        user_email = data.get("user_email") or session.get("user_email")
+        user = AuthDbHandler().get_user_by_id(session.get("user_id"))
+        if isinstance(user, list):
+            user = user[0] if user else None
+        table = TableDbHandler().get_table_by_id(str(reservation.get("table_id", "")))
         order_doc = {
             "reservation_id": data["reservation_id"],
             "user_id": data["user_id"],
             "items": validated_items,
             "total_amount": round(total_amount, 2),
-            "status": "PENDING"
+            "status": "PENDING",
         }
         order_id = OrderDbHandler().insert_order(order_doc)
 
-        if user_email:
+        if user and user.get("email"):
+            context = {
+                "user_name": user.get("name", "Valued Customer"),
+                "user_email": user.get("email", ""),
+                "user_phone": user.get("phone", ""),
+                "order_id": order_id,
+                "order_date": datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%B %d, %Y at %I:%M %p IST"),
+                "items": validated_items,
+                "item_count": sum(item["quantity"] for item in validated_items),
+                "total_amount": order_doc["total_amount"],
+                "reservation_id": data["reservation_id"],
+                "reservation_time": (
+                    res_time.replace(tzinfo=timezone.utc)
+                    if res_time.tzinfo is None else res_time
+                ).astimezone(ZoneInfo("Asia/Kolkata")).strftime("%B %d, %Y at %I:%M %p IST"),
+                "table_number": (table or {}).get("table_number", "To be assigned"),
+                "table_zone": (table or {}).get("zone", ""),
+                "table_image_url": GoogleDriveHelper.normalize_gdrive_url(
+                    (table or {}).get("image_url") or (table or {}).get("design_id") or ""
+                ),
+                "reservation_status": reservation.get("status", "PENDING"),
+            }
             NotificationEngine.send_async(
-                recipient_email=user_email,
-                subject="Your Dining Order Receipt",
+                recipient_email=user["email"],
+                subject="Your DineReserve order details",
                 template_name="order_receipt.html",
-                context={
-                    "user_name": session.get("user_name", "Valued Customer"),
-                    "order_id": order_id,
-                    "total_amount": order_doc["total_amount"],
-                    "item_count": len(validated_items)
-                }
+                context=context,
             )
         return {"success": True, "message": "Order placed successfully.", "order_id": order_id, "total_amount": order_doc["total_amount"]}, 201
 
@@ -106,15 +131,16 @@ class OrderHandler:
         reservation = ReservationDbHandler().get_reservation_by_id(reservation_id)
         if not reservation:
             return {"success": False, "message": "Reservation not found."}, 404
-        if session.get("user_id") != reservation.get("user_id") and session.get("role") != "admin":
+        if session.get("user_id") != reservation.get("user_id") and not is_admin_session():
             return {"success": False, "message": "You can only view orders for your own reservation."}, 403
+
         orders = OrderDbHandler().get_orders({"reservation_id": reservation_id})
         menu_db = MenuDbHandler()
         for order in orders:
             order["_id"] = str(order["_id"])
             created_at = order.get("created_at")
             if isinstance(created_at, datetime):
-                aware = created_at.replace(tzinfo=ZoneInfo("UTC")) if created_at.tzinfo is None else created_at
+                aware = created_at.replace(tzinfo=timezone.utc) if created_at.tzinfo is None else created_at
                 order["created_at"] = aware.astimezone(ZoneInfo("Asia/Kolkata")).isoformat()
             for item in order.get("items", []):
                 menu_item = menu_db.get_menu_item_by_id(str(item.get("item_id", ""))) if item.get("item_id") else None
@@ -128,8 +154,8 @@ class OrderHandler:
         valid_statuses = ["PENDING", "PREPARING", "SERVED", "COMPLETED", "CANCELLED"]
         if status not in valid_statuses:
             return {"success": False, "message": f"Status must be one of {valid_statuses}."}, 400
-        if session.get("role") != "admin":
-            return {"success": False, "message": "Only admin can update the status."}, 403
+        if not is_admin_session():
+            return {"success": False, "message": "Admin access required."}, 403
         order_db = OrderDbHandler()
         order = order_db.get_order_by_id(order_id)
         if not order:

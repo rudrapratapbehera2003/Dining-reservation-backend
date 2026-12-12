@@ -85,18 +85,30 @@ class ReservationHandler:
         res_id = res_db.insert_reservation(res_doc)
 
         if user_email:
+            table_image = GoogleDriveHelper.normalize_gdrive_url(
+                table.get("image_url") or table.get("design_id") or ""
+            )
             notification_context = {
                 "user_name": user.get("name", "Valued Guest"),
+                "user_email": user_email,
+                "user_phone": mobile_no or "",
                 "reservation_id": res_id,
                 "reservation_time": res_time.strftime("%B %d, %Y at %I:%M %p IST"),
                 "guest_count": data["guest_count"],
-                "table_number": table.get("table_number", "Assigned at arrival")
+                "table_number": table.get("table_number", "Assigned at arrival"),
+                "table_zone": table.get("zone", ""),
+                "table_capacity": table.get("capacity", ""),
+                "table_shape": table.get("shape", ""),
+                "table_image_url": table_image,
+                "reservation_status": "PENDING - awaiting restaurant confirmation",
+                "special_request": data.get("special_request", ""),
+                "duration_minutes": duration,
             }
             NotificationEngine.send_async(
                 recipient_email=user_email,
-                subject="Your Dining Table Reservation is Confirmed",
+                subject="Reservation received | DineReserve",
                 template_name="reservation_confirmation.html",
-                context=notification_context
+                context=notification_context,
             )
         return {"success": True, "message": "Reservation created successfully.", "reservation_id": res_id}, 201
 
