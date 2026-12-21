@@ -1,4 +1,4 @@
-from flask import session
+from auth.permissions import is_admin_session
 from tables.db_handler import TableDbHandler
 from utils.gdrive_helper import GoogleDriveHelper
 
@@ -9,8 +9,7 @@ class TableHandler:
         errors = {}
         if is_status_update:
             valid_statuses = ["AVAILABLE", "HELD", "OCCUPIED", "MAINTENANCE"]
-            status = data.get("status")
-            if status not in valid_statuses:
+            if data.get("status") not in valid_statuses:
                 errors["status"] = f"Status must be one of {valid_statuses}."
         else:
             if not isinstance(data.get("table_number"), str) or not data["table_number"].strip():
@@ -28,10 +27,8 @@ class TableHandler:
 
     @staticmethod
     def _require_admin():
-        if not session.get("user_id"):
-            return {"success": False, "message": "Unauthorized. Please log in."}, 401
-        if session.get("role") != "admin":
-            return {"success": False, "message": "Forbidden. Admin access required."}, 403
+        if not is_admin_session():
+            return {"success": False, "message": "Admin access required. Please sign in with an admin account."}, 403
         return None
 
     @staticmethod
@@ -48,8 +45,7 @@ class TableHandler:
         if db_handler.get_all_tables({"table_number": table_number}):
             return {"success": False, "message": "Table number already exists."}, 409
 
-        raw_image = data.get("design_id") or data.get("image_url") or ""
-        normalized_image = GoogleDriveHelper.normalize_gdrive_url(raw_image)
+        normalized_image = GoogleDriveHelper.normalize_gdrive_url(data.get("design_id") or data.get("image_url") or "")
         table_doc = {
             "table_number": table_number,
             "zone": data["zone"].strip(),

@@ -17,4 +17,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile application modules
-        run: python -m compileall -q auth menu orders reservations tables utils
+        run: python -m compileall -q auth menu orders reservations tables utils notifications reports
